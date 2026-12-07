@@ -1,0 +1,14 @@
+---
+# state.db (SQLite) and cookies.json: small, needs POSIX locking, so a block volume (not NFS).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: photo-sync
+  namespace: media
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: longhorn

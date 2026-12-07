@@ -1,0 +1,238 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: photo-sync
+  namespace: media
+spec:
+  # SAFETY: suspended until the checklist of the PR is done (secrets filled, image published,
+  # the Mac daemon stopped, state.db copied). Never run two daemons on one Amazon account.
+  # Un-suspend by removing this line (or `flux resume helmrelease photo-sync -n media`).
+  suspend: true
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  dependsOn:
+    - name: csi-driver-nfs
+      namespace: kube-system
+    - name: longhorn
+      namespace: longhorn-system
+  values:
+    controllers:
+      photo-sync:
+        strategy: Recreate # one daemon only: SQLite state and a single Amazon session
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/geckosplinter/photos-sync
+              # TODO: pin to `sha-<short>@sha256:<digest>` once the image is published (Renovate
+              # then tracks it). `main` is only a placeholder.
+              tag: main
+            # `--paused`: the first start must not upload anything until it is resumed from the app.
+            args: ["--config", "/config/config.toml", "daemon", "--paused"]
+            env:
+              APS_LOG_FORMAT: json
+              RUST_LOG: info
+              TZ: Europe/Paris
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &api 8788
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: *api
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: *api
+                  periodSeconds: 10
+                  failureThreshold: 60
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+    defaultPodOptions:
+      imagePullSecrets:
+        - name: photo-sync-ghcr # TODO: drop if the package is made public
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532 # group read of the 0440 secret files
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        controller: photo-sync
+        ports:
+          http:
+            port: *api
+          metrics:
+            port: &metrics 9464
+    serviceMonitor:
+      app:
+        serviceName: photo-sync
+        endpoints:
+          - port: metrics
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 10s
+    route:
+      # Internal gateway only: the status API is token protected but must never be exposed.
+      app:
+        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: internal-envoy
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *api
+    configMaps:
+      config:
+        data:
+          config.toml: |
+            # Mirrors ~/.photo-sync/config.toml on the Mac. Paths under /Volumes/Photos match it.
+            # Not synced on purpose: the SD-card dumps (2020-04, 2023-10, "2024-05-Dump mac "),
+            # Lightroom-saves, and the loose root file "DSC_9711 - copie.tiff".
+
+            [amazon]
+            tld = "fr"
+            cookies_file = "/data/cookies.json"
+
+            [amazon.device]
+            # Secret `photo-sync` (SOPS), mounted read-only with mode 0440.
+            device_file = "/run/secrets/photo-sync/refresh.json"
+            renew_every = "60m"
+
+            [state]
+            path = "/data/state.db"
+
+            [api]
+            listen = "0.0.0.0:8788"
+            # Under /run/secrets so the 0440 mode (fsGroup) is accepted.
+            token_file = "/run/secrets/photo-sync/api-token"
+
+            [metrics]
+            listen = "0.0.0.0:9464"
+
+            [sync]
+            upload_concurrency = 2
+            stable_seconds = 30
+            on_conflict = "skip"
+            # inotify does not fire on NFS: the periodic full rescan is what finds new files.
+            rescan_interval = "30m"
+
+            # RAW archive: RAW files only.
+            [[folders]]
+            local = "/Volumes/Photos/Originaux - RAW"
+            remote = "/Originaux RAW/Originaux - RAW"
+            media = "raw_only"
+
+            # Edited exports: no RAW (those live in the RAW archive).
+            [[folders]]
+            local = "/Volumes/Photos/Export-JPEG"
+            remote = "/Images/Export-JPEG"
+            media = "no_raw"
+
+            [[folders]]
+            local = "/Volumes/Photos/Gecko Ygg"
+            remote = "/Images/Gecko Ygg"
+
+            [[folders]]
+            local = "/Volumes/Photos/Honorine"
+            remote = "/Images/Honorine"
+
+            [[folders]]
+            local = "/Volumes/Photos/Photos Martine"
+            remote = "/Images/Photos Martine"
+
+            [[folders]]
+            local = "/Volumes/Photos/Uploads-Phone-Dropbox"
+            remote = "/Images/Uploads-Phone-Dropbox"
+
+            [[folders]]
+            local = "/Volumes/Photos/2023-10-Mariage-Simon"
+            remote = "/Originaux RAW/Originaux - RAW/2023/2023-10-Mariage-Simon"
+            media = "raw_only"
+
+            [[folders]]
+            local = "/Volumes/Photos/Photos - Mariage"
+            remote = "/Images/Photos - Mariage"
+
+            [[folders]]
+            local = "/Volumes/Photos/Australie"
+            remote = "/Images/Australie"
+
+            [[folders]]
+            local = "/Volumes/Photos/Web"
+            remote = "/Images/Web"
+
+            # iPhone ("Vagabond").
+            [[folders]]
+            local = "/Volumes/Photos/Vagabond"
+            remote = "/Pictures/Vagabond"
+    persistence:
+      config:
+        type: configMap
+        identifier: config
+        globalMounts:
+          - path: /config
+            readOnly: true
+      data:
+        existingClaim: photo-sync
+        globalMounts:
+          - path: /data
+      secrets:
+        type: secret
+        name: photo-sync
+        defaultMode: 0440
+        globalMounts:
+          - path: /run/secrets/photo-sync
+            readOnly: true
+      photos:
+        type: nfs
+        # TODO: verify the Naboo export. Unraid shares live under /mnt/user/<share>; the
+        # `Photos` share must be exported over NFS to the node IPs, read access for others.
+        server: 192.168.42.10
+        path: /mnt/user/Photos
+        globalMounts:
+          - path: /Volumes/Photos # same path as on the Mac, so config.toml paths match
+            readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
