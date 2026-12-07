@@ -4,5 +4,6 @@ kind: Kustomization
 resources:
   - ./ghcr-secret.sops.yaml
   - ./helmrelease.yaml
+  - ./networkpolicy.yaml
   - ./pvc.yaml
   - ./secret.sops.yaml
