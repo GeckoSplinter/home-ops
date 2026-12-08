@@ -1,0 +1,69 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+# The status API is token protected and the metrics port has no auth (counts only): only the
+# internal gateway may reach the API and only Prometheus the metrics. Everything else is denied
+# in both directions (a pod selected by a policy is default-deny for that direction).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: photo-sync
+  namespace: media
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: photo-sync
+  ingress:
+    # Status API (HTTPRoute on internal-envoy). Kubelet probes come from the local host, which
+    # Cilium always allows.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            app.kubernetes.io/name: envoy
+            app.kubernetes.io/component: proxy
+            app.kubernetes.io/managed-by: envoy-gateway
+            gateway.envoyproxy.io/owning-gateway-name: internal-envoy
+            gateway.envoyproxy.io/owning-gateway-namespace: network
+      toPorts:
+        - ports:
+            - port: "8788"
+              protocol: TCP
+    # Metrics (ServiceMonitor).
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: prometheus
+            app.kubernetes.io/instance: kube-prometheus-stack
+      toPorts:
+        - ports:
+            - port: "9464"
+              protocol: TCP
+  egress:
+    # DNS
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Amazon (www/api.amazon.fr, Photos API, upload hosts): HTTPS to the internet only.
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    # Naboo NFS. The mount itself is made by the kubelet on the node, outside the pod network,
+    # so this is belt and braces.
+    - toCIDR:
+        - 192.168.42.10/32
+      toPorts:
+        - ports:
+            - port: "2049"
+              protocol: TCP
