@@ -36,9 +36,7 @@ spec:
           app:
             image:
               repository: ghcr.io/geckosplinter/photos-sync
-              # TODO: pin to `sha-<short>@sha256:<digest>` once the image is published (Renovate
-              # then tracks it). `main` is only a placeholder.
-              tag: main
+              tag: sha-ff9c34e@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
             # `--paused`: the first start must not upload anything until it is resumed from the app.
             args: ["--config", "/config/config.toml", "daemon", "--paused"]
             env:
