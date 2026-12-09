@@ -130,6 +130,36 @@ sonarr:
             score: 100
           - name: UHD-Fr
             score: 100
+      # Language: MULTi (original + French audio) > VOSTFR > original only.
+      # French-only releases are blocked unless French is the original language
+      # (Language: Not Original), so French films still grab VFF/VOF.
+      - trash_ids:
+          - 10e77b96ae4770a7de645a91a53ce29a # Language: Original + French
+        assign_scores_to:
+          - name: Any
+            score: 500
+          - name: HD-Fr
+            score: 500
+          - name: UHD-Fr
+            score: 500
+      - trash_ids:
+          - 07a32f77690263bb9fda1842db7e273f # VOSTFR
+        assign_scores_to:
+          - name: Any
+            score: 250
+          - name: HD-Fr
+            score: 250
+          - name: UHD-Fr
+            score: 250
+      - trash_ids:
+          - ae575f95ab639ba5d15f663bf019e3e8 # Language: Not Original
+        assign_scores_to:
+          - name: Any
+            score: -10000
+          - name: HD-Fr
+            score: -10000
+          - name: UHD-Fr
+            score: -10000
 
 radarr:
   radarr:
@@ -233,3 +263,27 @@ radarr:
             score: 100
           - name: HD-Fr
             score: 100
+      # Language: MULTi (original + French audio) > VOSTFR > original only.
+      # French-only releases are blocked unless French is the original language
+      # (Language: Not Original), so French films still grab VFF/VOF.
+      - trash_ids:
+          - 0542a48746585dc4444bbbb8a6bdf6ea # Language: Original + French
+        assign_scores_to:
+          - name: UHD-Fr
+            score: 500
+          - name: HD-Fr
+            score: 500
+      - trash_ids:
+          - 9172b2f683f6223e3a1846427b417a3d # VOSTFR
+        assign_scores_to:
+          - name: UHD-Fr
+            score: 250
+          - name: HD-Fr
+            score: 250
+      - trash_ids:
+          - d6e9318c875905d6cfb5bee961afcea9 # Language: Not Original
+        assign_scores_to:
+          - name: UHD-Fr
+            score: -10000
+          - name: HD-Fr
+            score: -10000
