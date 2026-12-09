@@ -91,17 +91,7 @@ sonarr:
           - ec8fa7296b64e8cd390a1600981f3923 # Repack/Proper
           - eb3d5cc0a2be0db205fb823640db6a3c # Repack v2
           - 44e7c4de10ae50265753082e5dc76047 # Repack v3
-            # HDR Metadata
-          - 7878c33f1963fefb3d6c8657d46c2f0a # DV HDR10
-          - 1f733af03141f068a540eec352589a89 # DV HLG
-          - 27954b0a80aab882522a88a4d9eae1cd # DV SDR
-          - 6d0d8de7b57e35518ac0308b0ddf404e # DV
-          - bb019e1cd00f304f80971c965de064dc # HDR (undefined)
-          - 3e2c4e748b64a1a1118e0ea3f4cf6875 # HDR
-          - 3497799d29a085e2ac2df9d468413c94 # HDR10
-          - a3d82cbef5039f8d295478d28a887159 # HDR10+
           - 17e889ce13117940092308f48b48b45b # HLG
-          - 2a7e3be05d3861d6df7171ec74cad727 # PQ
           - 9b27ab6498ec0f31a3353992e19434ca # DV (WEBDL) Unwanted
             # Unwanted
           - 32b367365729d530ca1c124a0b180c64 # Bad Dual Groups
@@ -112,11 +102,7 @@ sonarr:
           - 82d40da2bc6923f41e14394075dd4b03 # No-RlsGroup
           - e1a997ddb54e3ecbfe06341ad323c458 # Obfuscated
           - 06d66ab109d4d2eddb2794d21526d140 # Retags
-          - 47435ece6b99a0b477caf360e79ba0bb # x265 (HD)
           - fbcb31d8dabd2a319072b84fc0b7249c # Extras
-          # FR Multi
-          - 2f6e84efc47246ec9071e311e71c4953 # Multi Audio
-          - 4721382d9ee05f1b4967a25e75072911 # French Audio
           # HQ groups FR
           - ddb8eaa9c85a549c50034d280539d54d # FR WEB Tier 01
           - a4c51febd4d8b2a0db10a3c974f21d92 # FR WEB Tier 02
@@ -126,13 +112,24 @@ sonarr:
           - name: UHD-Fr
           - name: HD-Fr
       - trash_ids:
-          - 7982e39789f17864f57b11f1996844f4 # Multi French
           - 2f3422339d185eb227a324644a2fbfca # FR Scene Groups
         assign_scores_to:
           - name: HD-Fr
             score: 0
           - name: UHD-Fr
             score: 0
+      # x265/HEVC at 720p/1080p: TRaSH blocks it (-10000), we prefer it to save disk space.
+      # +100 breaks ties between equivalent releases (tiers are 50 apart, streaming
+      # services +75) without overriding group tiers or unwanted formats.
+      - trash_ids:
+          - 47435ece6b99a0b477caf360e79ba0bb # x265 (HD)
+        assign_scores_to:
+          - name: Any
+            score: 100
+          - name: HD-Fr
+            score: 100
+          - name: UHD-Fr
+            score: 100
 
 radarr:
   radarr:
@@ -202,15 +199,6 @@ radarr:
           - 1c1a4c5e823891c75bc50380a6866f73 # DTS
           - 240770601cc226190c367ef59aba7463 # ACC
           - c2998bd0d90ed5621d8df281e839436e # DD
-          - e23edd2482476e595fb990b12e7c609c # DV HDR10  HDR/DV Custom Formats
-          - 58d6a88f13e2db7f5059c41047876f00 # DV
-          - 55d53828b9d81cbe20b02efd00aa0efd # DV HLG  HDR/DV Custom Formats
-          - a3e19f8f627608af0211acd02bf89735 # DV SDR  HDR/DV Custom Formats
-          - b974a6cd08c1066250f1f177d7aa1225 # HDR10Plus
-          - dfb86d5941bc9075d6af23b09c2aeecd # HDR10
-          - e61e28db95d22bedcadf030b8f156d96 # HDR
-          - 2a4d9069cc1fe3242ff9bdaebed239bb # HDR (Undefined)
-          - 08d6d8834ad9ec87b1dc7ec8148e7a1f # PQ several HDR/DV Custom Formats
           - 9364dd386c9b4a1100dde8264690add7 # HLG
           - 0f12c086e289cf966fa5948eac571f44 # Hybrid
           - 570bc9ebecd92723d2d21500f4be314c # Remaster
@@ -222,16 +210,11 @@ radarr:
           - e7718d7a3ce595f289bfee26adc178f5 # Repack
           # Unwanted
           - ed38b889b31be83fda192888e2286d83 # BR-DISK -10000
-          - 90cedc1fea7ea5d11298bebd3d1d3223 # EVO (no WEBDL) -1000
           - 90a6f9a284dff5103f6346090e6280c8 # LQ -10000
           - 48f031e76111f17ea94898f4cdc34fdc # FR-LQ -10000
           - b8cd450cbfa689c0259a01d9e29ba3d6 # 3D -10000
           - 7357cf5161efbf8c4d5d0c30b4815ee2 # Obfuscated
           - ae9b7c9ebde1f3bd336a8cbd1ec4c5e5 # No-RlsGroup removed do avoid multiple downloads
-          - dc98083864ea246d05a42df0d05f81cc # x265 (720/1080p)
-          # Multi Audio
-          - 72b1548df1ac3175ca105a9ce7043c91 # Multi Audio
-          - 6d27683346c78d6a3f772e30877910a7 # French Audio
           # FR Scenes Groups
           - 5322da05b19d857acc1e75be3edf47b3 # FR HD Bluray Tier 01
           - 57f34251344be2e283fc30e00e458be6 # FR HD Bluray Tier 02
@@ -240,10 +223,13 @@ radarr:
         assign_scores_to:
           - name: UHD-Fr
           - name: HD-Fr
+      # x265/HEVC at 720p/1080p: TRaSH blocks it (-10000), we prefer it to save disk space.
+      # +100 breaks ties between equivalent releases (tiers are 50 apart, streaming
+      # services +75) without overriding group tiers or unwanted formats.
       - trash_ids:
-        - d5f3a1afdb77e6b95e489f7654532d04 # Multi French 0
+          - dc98083864ea246d05a42df0d05f81cc # x265 (HD)
         assign_scores_to:
           - name: UHD-Fr
-            score: 0
+            score: 100
           - name: HD-Fr
-            score: 0
+            score: 100

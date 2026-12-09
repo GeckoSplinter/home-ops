@@ -23,23 +23,27 @@ spec:
   values:
     controllers:
       recyclarr:
-        type: cronjob
+        # Recyclarr 9 is a long-running server with its own scheduler (settings.yml),
+        # container args no longer run CLI commands.
+        # Ref: https://recyclarr.dev/guide/upgrade-guide/v9.0/
+        type: deployment
+        strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
-        cronjob:
-          schedule: "@daily"
-          successfulJobsHistory: 1
-          failedJobsHistory: 1
         containers:
           app:
             image:
               repository: ghcr.io/recyclarr/recyclarr
-              tag: 8.8.0
+              tag: 9.0.0
             env:
-              # Ref: https://github.com/Radarr/Radarr/issues/7030#issuecomment-1039689518
-              # Ref: https://github.com/dotnet/runtime/issues/9336
-              COMPlus_EnableDiagnostics: "0"
               TZ: Europe/Paris
+              RECYCLARR_STATE_DIR: /state
+              RECYCLARR_DATA_DIR: /data
+              RECYCLARR_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: app-arr-secret
+                    key: RECYCLARR_API_KEY
               SONARR__API_KEY:
                 valueFrom:
                   secretKeyRef:
@@ -50,7 +54,32 @@ spec:
                   secretKeyRef:
                     name: app-arr-secret
                     key: RADARR__API_KEY
-            args: ["sync"]
+            probes:
+              # First start clones the TRaSH guides before the server listens
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: &mgmt 7983
+                  periodSeconds: 2
+                  failureThreshold: 150
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: *mgmt
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: *mgmt
+                  periodSeconds: 5
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -58,8 +87,9 @@ spec:
             resources:
               requests:
                 cpu: 10m
-              limits:
                 memory: 128Mi
+              limits:
+                memory: 512Mi
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
@@ -68,14 +98,38 @@ spec:
         fsGroup: 568
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        ports:
+          http:
+            port: 7982
+          management:
+            port: *mgmt
+    serviceMonitor:
+      app:
+        endpoints:
+          - port: management
+            path: /metrics
     persistence:
-      config:
+      # v8 volume reused as the state dir, recyclarr migrates the old layout on first start
+      state:
         existingClaim: recyclarr-config
-      config-file:
-        enabled: true
+        globalMounts:
+          - path: /state
+      # /config must stay writable so the runtime can create the file mount points
+      config:
+        type: emptyDir
+      config-files:
         type: configMap
         name: recyclarr-configmap
         globalMounts:
           - path: /config/recyclarr.yml
             subPath: recyclarr.yml
             readOnly: true
+          - path: /config/settings.yml
+            subPath: settings.yml
+            readOnly: true
+      data:
+        type: emptyDir
+      tmp:
+        type: emptyDir
