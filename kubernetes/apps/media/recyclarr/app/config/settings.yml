@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/recyclarr/recyclarr/master/schemas/settings-schema.json
+# Read once at startup, the pod restarts on change (reloader)
+# Ref: https://recyclarr.dev/reference/settings/server/
+server:
+  schedule:
+    enabled: true
+    cron: "0 4 * * *"
+  logging:
+    format: text
+    files: false
