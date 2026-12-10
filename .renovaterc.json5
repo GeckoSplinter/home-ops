@@ -16,10 +16,16 @@
     "prIgnoreNotification",
   ],
   schedule: ["every weekend"],
-  // ghcr.io images often have no release timestamp; with the default
-  // "timestamp-required", minimumReleaseAge then holds those updates forever.
-  minimumReleaseAgeBehaviour: "timestamp-optional",
   ignorePaths: ["**/*.sops.*"],
+  // Private images (ghcr.io/geckosplinter/cabinet-piet). GHCR_READ_TOKEN is a
+  // GitHub PAT with read:packages, stored as a secret in the Mend Renovate app.
+  hostRules: [
+    {
+      matchHost: "ghcr.io",
+      username: "GeckoSplinter",
+      password: "{{ secrets.GHCR_READ_TOKEN }}",
+    },
+  ],
   flux: {
     fileMatch: ["(^|/)kubernetes/.+\\.ya?ml$"],
   },
@@ -93,35 +99,12 @@
       "separateMinorPatch": true
     },
     {
+      // No minimumReleaseAge (same as onedr0p/home-ops): ghcr.io images often
+      // have no release timestamp, which held these updates forever.
       description: "Auto-merge all patch updates with passing checks",
       matchUpdateTypes: ["patch"],
       automerge: true,
       automergeType: "pr",
-      minimumReleaseAge: "2 days",
-    },
-    {
-      description: "Auto-merge Docker container patch updates with passing checks",
-      matchDatasources: ["docker"],
-      automerge: true,
-      automergeType: "pr",
-      matchUpdateTypes: ["patch"],
-      minimumReleaseAge: "2 days",
-    },
-    {
-      description: "Auto-merge Helm chart patch updates with passing checks",
-      matchDatasources: ["helm"],
-      automerge: true,
-      automergeType: "pr",
-      matchUpdateTypes: ["patch"],
-      minimumReleaseAge: "2 days",
-    },
-    {
-      description: "Auto-merge GitHub releases patch updates with passing checks",
-      matchDatasources: ["github-releases"],
-      automerge: true,
-      automergeType: "pr",
-      matchUpdateTypes: ["patch"],
-      minimumReleaseAge: "2 days",
     },
     {
       description: "Auto-merge GitHub Actions with passing checks",
