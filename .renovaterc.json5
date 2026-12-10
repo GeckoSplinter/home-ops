@@ -17,6 +17,15 @@
   ],
   schedule: ["every weekend"],
   ignorePaths: ["**/*.sops.*"],
+  hostRules: [
+    {
+      description: "Read access to private GHCR images (cabinet-piet); token stored as a Mend app secret",
+      matchHost: "ghcr.io",
+      hostType: "docker",
+      username: "GeckoSplinter",
+      password: "{{ secrets.GHCR_READ_TOKEN }}",
+    },
+  ],
   // Private images (ghcr.io/geckosplinter/cabinet-piet). GHCR_READ_TOKEN is a
   // GitHub PAT with read:packages, stored as a secret in the Mend Renovate app.
   hostRules: [
