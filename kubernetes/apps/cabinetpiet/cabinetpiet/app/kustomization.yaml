@@ -4,4 +4,5 @@ kind: Kustomization
 resources:
   - ./github-registry-secret.sops.yaml
   - ./helmrelease.yaml
+  - ./networkpolicy.yaml
   - ./hpa.yaml

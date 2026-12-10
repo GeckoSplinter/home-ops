@@ -6,6 +6,7 @@ namespace: media
 components:
   - ../../components/common
 resources:
+  - ./networkpolicy.yaml
   - ./app-arr-secret.sops.yaml
   - ./seerr/ks.yaml
   - ./jellyfin/ks.yaml

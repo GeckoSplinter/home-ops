@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cabinetpiet
+spec:
+  description: Public static website; only the cabinet gateway may reach it, and it may reach nothing
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: cabinetpiet
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: cabinet-envoy
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+  egress:
+    - {}
