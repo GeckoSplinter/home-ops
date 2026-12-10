@@ -68,13 +68,20 @@ spec:
             - name: RemovePodsViolatingTopologySpreadConstraint
             - name: LowNodeUtilization
               args:
+                # home: HA + MQTT stack must never be bounced for rebalancing
+                evictableNamespaces:
+                  exclude:
+                    - home
                 thresholds:
                   cpu: 40
                   memory: 60
                   pods: 40
+                # k8s-min-s3 has ~3x the RAM of the bee nodes and carries big
+                # requests (qbittorrent 8Gi); at 75% it was flagged over-utilized
+                # every run and the scheduler put evicted pods straight back.
                 targetThresholds:
                   cpu: 60
-                  memory: 75
+                  memory: 90
                   pods: 60
           plugins:
             balance:
