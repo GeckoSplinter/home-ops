@@ -16,6 +16,9 @@
     "prIgnoreNotification",
   ],
   schedule: ["every weekend"],
+  // ghcr.io images often have no release timestamp; with the default
+  // "timestamp-required", minimumReleaseAge then holds those updates forever.
+  minimumReleaseAgeBehaviour: "timestamp-optional",
   ignorePaths: ["**/*.sops.*"],
   flux: {
     fileMatch: ["(^|/)kubernetes/.+\\.ya?ml$"],
