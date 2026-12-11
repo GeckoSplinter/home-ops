@@ -27,9 +27,10 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
+            # Rootless build of Home Assistant (the official image needs root for s6-overlay)
             image:
-              repository: ghcr.io/home-assistant/home-assistant
-              tag: 2026.12.1
+              repository: ghcr.io/home-operations/home-assistant
+              tag: 2026.12.1@sha256:36c8e684994cbb657d9c263336a3b67c994fe7b995e2084aba00e75f3c1be00c
             env:
               TZ: "Europe/Paris"
               HASS_HTTP_TRUSTED_PROXY_1: 192.168.10.0/24
@@ -47,6 +48,30 @@ spec:
               - name: coiot
                 containerPort: &portCoiot 5683
                 protocol: UDP
+            probes:
+              liveness:
+                enabled: true
+                spec:
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
             resources:
               requests:
                 cpu: 10m
@@ -58,23 +83,38 @@ spec:
               tag: 4.146.0
             env:
               TZ: Europe/Paris
+            envFrom:
+              - secretRef:
+                  name: home-assistant-code-secret
             args:
               [
                 "--auth",
-                "none",
+                "password",
                 "--user-data-dir",
                 "/config/.vscode",
                 "--extensions-dir",
                 "/config/.vscode",
                 "--port",
-                "80",
+                "8080",
                 "/config",
               ]
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
             resources:
               requests:
                 cpu: 10m
               limits:
                 memory: 512Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
     service:
       app:
         type: LoadBalancer
@@ -84,13 +124,17 @@ spec:
         ports:
           http:
             port: *port
-          code:
-            port: &portCode 80
           sonos:
             port: *portSonos
           coiot:
             port: *portCoiot
             protocol: UDP
+      # code-server stays off the LAN LoadBalancer: only reachable through internal-envoy
+      code:
+        controller: home-assistant
+        ports:
+          http:
+            port: &portCode 8080
     route:
       app:
         hostnames: ["home.${SECRET_DOMAIN}"]
@@ -110,7 +154,7 @@ spec:
             sectionName: https
         rules:
           - backendRefs:
-              - identifier: app
+              - identifier: code
                 port: *portCode
     persistence:
       config:
@@ -128,4 +172,4 @@ spec:
       tmp:
         type: emptyDir
         globalMounts:
-          - path: :/tmp
+          - path: /tmp

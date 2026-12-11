@@ -19,8 +19,14 @@ spec:
       retries: 3
   values:
     defaultPodOptions:
+      automountServiceAccountToken: false
       imagePullSecrets:
         - name: ghcr-login-secret
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: { type: RuntimeDefault }
     controllers:
       cabinetpiet:
         replicas: null
@@ -51,6 +57,10 @@ spec:
                     path: /health
                     port: 8081
               readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
     service:
       app:
         controller: cabinetpiet

@@ -1,0 +1,69 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: home-assistant
+spec:
+  description: Home Assistant is internet-facing; keep it away from the rest of the cluster
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: home-assistant
+  ingress:
+    # UI through the gateways (external = Cloudflare tunnel)
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: external-envoy
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: internal-envoy
+      toPorts:
+        - ports:
+            - { port: "8123", protocol: TCP }
+    # code-server sidecar: internal gateway only
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: internal-envoy
+      toPorts:
+        - ports:
+            - { port: "8080", protocol: TCP }
+    # Other apps in the home namespace (ha-mcp, node-red)
+    - fromEndpoints:
+        - {}
+      toPorts:
+        - ports:
+            - { port: "8123", protocol: TCP }
+    # LAN clients and devices via the LoadBalancer (DSR keeps the source IP)
+    - fromEntities:
+        - world
+      toPorts:
+        - ports:
+            - { port: "8123", protocol: TCP }
+            - { port: "1400", protocol: TCP }
+            - { port: "5683", protocol: UDP }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - { port: "53", protocol: ANY }
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: mosquitto
+      toPorts:
+        - ports:
+            - { port: "1883", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: plex
+      toPorts:
+        - ports:
+            - { port: "32400", protocol: TCP }
+    # Internet (cloud integrations) and LAN devices (Shelly, Reolink, Sonos, Overkiz...)
+    - toEntities:
+        - world

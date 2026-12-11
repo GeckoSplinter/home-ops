@@ -76,7 +76,7 @@ spec:
       app:
         hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
         parentRefs:
-          - name: external-envoy
+          - name: internal-envoy
             namespace: network
             sectionName: https
         rules:
