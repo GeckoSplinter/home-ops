@@ -1197,7 +1197,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "max by (friendly_name) (hass_climate_target_temperature_celsius)",
+          "expr": "max by (friendly_name) (hass_climate_target_temperature_celsius{entity!~\"climate\\\\.(sonoff_trv|aqara_srts)_.+\"})",
           "legendFormat": "target {{friendly_name}}",
           "range": true
         },
@@ -1207,7 +1207,7 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "max by (friendly_name) (hass_climate_current_temperature_celsius)",
+          "expr": "max by (friendly_name) (hass_climate_current_temperature_celsius{entity!~\"climate\\\\.(sonoff_trv|aqara_srts)_.+\"})",
           "legendFormat": "actual {{friendly_name}}",
           "range": true
         }
@@ -2177,7 +2177,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "count(hass_climate_action{action=\"heating\"} == 1) or vector(0)",
+          "expr": "count(hass_climate_action{action=\"heating\",entity!~\"climate\\\\.(sonoff_trv|aqara_srts)_.+\"} == 1) or vector(0)",
           "legendFormat": "__auto",
           "range": false,
           "instant": true
