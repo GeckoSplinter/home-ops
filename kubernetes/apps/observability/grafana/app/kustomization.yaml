@@ -10,6 +10,7 @@ configMapGenerator:
       - home-ops-overview.json=./dashboards/home-ops-overview.json
       - home-ops-cilium.json=./dashboards/home-ops-cilium.json
       - home-ops-unraid.json=./dashboards/home-ops-unraid.json
+      - home-ops-automation.json=./dashboards/home-ops-automation.json
     options:
       labels:
         grafana_dashboard: "true"
