@@ -118,6 +118,8 @@ spec:
         seccompProfile: { type: RuntimeDefault }
     service:
       app:
+        # Keep the pre-split name: home-assistant-mcp and LAN clients use home-assistant.home.svc
+        forceRename: "{{ .Release.Name }}"
         type: LoadBalancer
         annotations:
           io.cilium/lb-ipam-ips: "192.168.42.70"
