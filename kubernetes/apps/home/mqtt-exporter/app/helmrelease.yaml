@@ -33,7 +33,8 @@ spec:
               MQTT_CLIENT_ID: mqtt-exporter
               # Zigbee2MQTT device state + availability; bridge info/log topics are noise
               MQTT_TOPIC: zigbee2mqtt/#
-              MQTT_IGNORED_TOPICS: zigbee2mqtt/bridge/logging,zigbee2mqtt/bridge/devices,zigbee2mqtt/bridge/groups,zigbee2mqtt/bridge/definitions,zigbee2mqtt/bridge/extensions,zigbee2mqtt/bridge/converters
+              # bridge/info carries the network config (PAN IDs); only device topics + bridge/state are wanted
+              MQTT_IGNORED_TOPICS: zigbee2mqtt/bridge/info,zigbee2mqtt/bridge/logging,zigbee2mqtt/bridge/devices,zigbee2mqtt/bridge/groups,zigbee2mqtt/bridge/definitions,zigbee2mqtt/bridge/extensions,zigbee2mqtt/bridge/converters,zigbee2mqtt/bridge/request/#,zigbee2mqtt/bridge/response/#,zigbee2mqtt/bridge/event,zigbee2mqtt/+/set,zigbee2mqtt/+/get
               ZIGBEE2MQTT_AVAILABILITY: "True"
               PROMETHEUS_PREFIX: z2m_
               TOPIC_LABEL: device
@@ -85,6 +86,23 @@ spec:
             interval: 1m
             scrapeTimeout: 30s
             metricRelabelings:
+              # belt and braces: never store bridge config (PAN IDs etc.)
+              - sourceLabels: [__name__]
+                regex: z2m_(config|coordinator|network|log_level|permit_join|restart_required|version)_?.*
+                action: drop
+              # identifiers, not measurements: Linky meter serial / site id, device firmware info,
+              # per-device health counters keyed by IEEE address in the metric name
+              - sourceLabels: [__name__]
+                regex: z2m_(meter_serial_number|site_id|device_(applicationVersion|dateCode|hardwareVersion|manufacturerID|model|networkAddress|stackVersion|zclVersion)|devices_0x.+)(_ts)?
+                action: drop
+              # keep one "last seen" timestamp per device (z2m_linkquality_ts), drop the other *_ts
+              - sourceLabels: [__name__]
+                regex: z2m_linkquality_ts
+                targetLabel: __tmp_keep_ts
+                replacement: "1"
+              - sourceLabels: [__name__, __tmp_keep_ts]
+                regex: z2m_.+_ts;
+                action: drop
               # "zigbee2mqtt_<friendly name>" -> "<friendly name>"
               - sourceLabels: [device]
                 regex: zigbee2mqtt_(.+)
