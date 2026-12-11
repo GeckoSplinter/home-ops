@@ -60,7 +60,8 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /healthz
+                    # HA has no /healthz; manifest.json is served without auth
+                    path: /manifest.json
                     port: *port
                   timeoutSeconds: 5
                   failureThreshold: 5
