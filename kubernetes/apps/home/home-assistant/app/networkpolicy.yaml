@@ -29,6 +29,14 @@ spec:
       toPorts:
         - ports:
             - { port: "8080", protocol: TCP }
+    # Prometheus scraping /api/prometheus (bearer token required)
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - { port: "8123", protocol: TCP }
     # Other apps in the home namespace (ha-mcp, node-red)
     - fromEndpoints:
         - {}

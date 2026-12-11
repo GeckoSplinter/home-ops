@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/servicemonitor_v1.json
+# Scrapes the built-in `prometheus:` integration (configuration.yaml on the PVC)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: home-assistant
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: home-assistant
+      app.kubernetes.io/service: home-assistant
+  endpoints:
+    - port: http
+      path: /api/prometheus
+      scheme: http
+      interval: 1m
+      scrapeTimeout: 30s
+      authorization:
+        type: Bearer
+        credentials:
+          name: home-assistant-prometheus-secret
+          key: token
+      relabelings:
+        - action: replace
+          targetLabel: instance
+          replacement: home-assistant
