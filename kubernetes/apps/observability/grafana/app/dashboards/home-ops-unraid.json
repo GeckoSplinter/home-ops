@@ -752,13 +752,13 @@
     },
     {
       "type": "timeseries",
-      "title": "Pressure stall (PSI)",
+      "title": "Load per core & iowait",
       "id": 14,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "",
+      "description": "Load > 1 per core = CPU saturated. High iowait = disks are the bottleneck (parity checks, mover).",
       "gridPos": {
         "x": 16,
         "y": 6,
@@ -772,8 +772,8 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "rate(node_pressure_cpu_waiting_seconds_total{job=\"naboo\"}[$__rate_interval]) * 100",
-          "legendFormat": "cpu",
+          "expr": "node_load1{job=\"naboo\"} / scalar(count(node_cpu_seconds_total{job=\"naboo\",mode=\"idle\"}))",
+          "legendFormat": "load1 / core",
           "range": true
         },
         {
@@ -782,8 +782,8 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "rate(node_pressure_memory_waiting_seconds_total{job=\"naboo\"}[$__rate_interval]) * 100",
-          "legendFormat": "memory",
+          "expr": "node_load15{job=\"naboo\"} / scalar(count(node_cpu_seconds_total{job=\"naboo\",mode=\"idle\"}))",
+          "legendFormat": "load15 / core",
           "range": true
         },
         {
@@ -792,8 +792,8 @@
             "uid": "prometheus"
           },
           "refId": "C",
-          "expr": "rate(node_pressure_io_waiting_seconds_total{job=\"naboo\"}[$__rate_interval]) * 100",
-          "legendFormat": "io",
+          "expr": "avg(rate(node_cpu_seconds_total{job=\"naboo\",mode=\"iowait\"}[$__rate_interval]))",
+          "legendFormat": "iowait (fraction)",
           "range": true
         }
       ],
@@ -809,9 +809,26 @@
             "gradientMode": "opacity",
             "showPoints": "never",
             "spanNulls": true,
-            "axisSoftMin": 0
+            "axisSoftMin": 0,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
           },
-          "unit": "percent"
+          "unit": "short",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
         },
         "overrides": []
       },

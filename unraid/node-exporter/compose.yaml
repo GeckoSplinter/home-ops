@@ -1,0 +1,26 @@
+---
+# Prometheus node-exporter for the Unraid NAS (naboo, 192.168.42.10).
+# Scraped by kubernetes/apps/observability/kube-prometheus-stack/app/scrapeconfig.yaml
+# Deploy: task unraid:deploy   (runs compose from this machine against the NAS over SSH)
+name: node-exporter
+services:
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    container_name: node-exporter
+    restart: unless-stopped
+    network_mode: host # listen on 192.168.42.10:9100, see real NICs
+    pid: host # see host processes / PSI
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: ["ALL"]
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=:9100
+      # skip docker/overlay/shm noise, keep /mnt/user, /mnt/cache, /mnt/diskN
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|var/lib/docker/.+|host/var/lib/docker/.+)($|/)
+      - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|tmpfs)$
+      - --collector.netdev.device-exclude=^(veth.*|docker.*|br-.*|virbr.*|vnet.*|lo)$
+    volumes:
+      # Unraid rootfs is a private ramfs mount (no rslave); docker starts after the array, so /mnt/* is visible
+      - /:/host:ro

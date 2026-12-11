@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: '3'
+
+vars:
+  UNRAID_HOST: '{{.UNRAID_HOST | default "root@192.168.42.10"}}'
+  COMPOSE_DIR: '{{.ROOT_DIR}}/unraid'
+
+tasks:
+
+  deploy:
+    desc: Deploy/update Unraid compose stacks over SSH [APP=node-exporter]
+    vars:
+      APP: '{{.APP | default "node-exporter"}}'
+    env:
+      DOCKER_HOST: ssh://{{.UNRAID_HOST}}
+    cmds:
+      - docker compose -f {{.COMPOSE_DIR}}/{{.APP}}/compose.yaml up -d --pull always --remove-orphans
+      - docker compose -f {{.COMPOSE_DIR}}/{{.APP}}/compose.yaml ps
+    preconditions:
+      - test -f {{.COMPOSE_DIR}}/{{.APP}}/compose.yaml
+      - ssh -o BatchMode=yes -o ConnectTimeout=5 {{.UNRAID_HOST}} true
+
+  status:
+    desc: Show the node-exporter container and a metrics sample
+    cmds:
+      - DOCKER_HOST=ssh://{{.UNRAID_HOST}} docker ps --filter name=node-exporter
+      - curl -s http://{{.UNRAID_HOST | splitList "@" | last}}:9100/metrics | grep -E '^node_(uname_info|filesystem_avail_bytes\{.*mnt/user)' | head -5
