@@ -43,7 +43,27 @@ spec:
     gatewayAPI:
       enabled: true
     hubble:
-      enabled: false
+      enabled: true
+      metrics:
+        enabled:
+          - flow:labelsContext=source_namespace,destination_namespace
+          - drop:labelsContext=source_namespace,destination_namespace
+          - tcp:labelsContext=source_namespace,destination_namespace
+          - port-distribution:labelsContext=source_namespace,destination_namespace
+          - icmp
+        enableOpenMetrics: false
+        serviceMonitor:
+          enabled: true
+        dashboards:
+          enabled: true
+          annotations:
+            grafana_folder: Cilium
+      relay:
+        enabled: true
+        rollOutPods: true
+      ui:
+        enabled: true
+        rollOutPods: true
     ipam:
       mode: kubernetes
     ipv4NativeRoutingCIDR: "10.69.0.0/16"
