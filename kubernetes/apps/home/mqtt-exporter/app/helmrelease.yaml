@@ -1,0 +1,92 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mqtt-exporter
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      mqtt-exporter:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: docker.io/kpetrem/mqtt-exporter
+              tag: 1.12.1@sha256:dca3255f35310f6ceb80ed1de94eebd1fe9def7aacaec4107fe37cdaa9eb3be0
+            env:
+              TZ: Europe/Paris
+              MQTT_ADDRESS: mosquitto.home.svc.cluster.local
+              MQTT_PORT: "1883"
+              MQTT_CLIENT_ID: mqtt-exporter
+              # Zigbee2MQTT device state + availability; bridge info/log topics are noise
+              MQTT_TOPIC: zigbee2mqtt/#
+              MQTT_IGNORED_TOPICS: zigbee2mqtt/bridge/logging,zigbee2mqtt/bridge/devices,zigbee2mqtt/bridge/groups,zigbee2mqtt/bridge/definitions,zigbee2mqtt/bridge/extensions,zigbee2mqtt/bridge/converters
+              ZIGBEE2MQTT_AVAILABILITY: "True"
+              PROMETHEUS_PREFIX: z2m_
+              TOPIC_LABEL: device
+              EXPOSE_LAST_SEEN: "True"
+              # drop series of removed/renamed devices after 1 day
+              MQTT_METRICS_EXPIRE_SECONDS: "86400"
+              MAX_METRICS: "5000"
+            envFrom:
+              - secretRef:
+                  name: mqtt-exporter-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 9000
+                  periodSeconds: 30
+              readiness: *probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 128Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        controller: mqtt-exporter
+        ports:
+          http:
+            port: *port
+    serviceMonitor:
+      app:
+        serviceName: mqtt-exporter
+        endpoints:
+          - port: http
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 30s
+            metricRelabelings:
+              # "zigbee2mqtt_<friendly name>" -> "<friendly name>"
+              - sourceLabels: [device]
+                regex: zigbee2mqtt_(.+)
+                targetLabel: device
+                replacement: $1
