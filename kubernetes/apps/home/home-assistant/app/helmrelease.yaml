@@ -122,7 +122,10 @@ spec:
           io.cilium/lb-ipam-ips: "192.168.42.70"
         controller: home-assistant
         ports:
+          # Default probes target the primary port; without this they pick the
+          # first port alphabetically (coiot, UDP) and the startup probe never passes
           http:
+            primary: true
             port: *port
           sonos:
             port: *portSonos
