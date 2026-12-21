@@ -37,7 +37,7 @@ spec:
           app:
             image:
               repository: ghcr.io/geckosplinter/cabinet-piet
-              tag: beta-16f37f6
+              tag: beta-bfea8d1
               pullPolicy: IfNotPresent
             env:
               SITE_URL: "https://beta-v2.${SECRET_DOMAIN_WEB_CABINET}"
