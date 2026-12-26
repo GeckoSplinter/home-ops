@@ -30,7 +30,7 @@ TALOS_DIR = "{{config_root}}/talos"
 "aqua:mikefarah/yq" = "4.55.1"
 "aqua:siderolabs/talos" = "1.14.8"
 "aqua:yannh/kubeconform" = "0.8.0"
-"github:postfinance/topf" = "0.6.2"
+"github:postfinance/topf" = "0.7.0"
 
 [settings]
 lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "macos-x64"]
