@@ -27,16 +27,39 @@ homeassistant:
   token: "!secret homeassistant.token"
   secure: false
 
-# Prices are TTC (offer "Avantage Gaz 2 ans", Conso 3, zone 1), so no VAT is applied.
-# The first price also applies before its start_date: the history before 2026 is an approximation.
+# EDF "Avantage Gaz 2 ans", Conso 3, zone 1. Prices are TTC, taken from the EDF invoices
+# (2023-07 to 2026-07), so no VAT is configured here:
+# - consumption = (kWh HT + accise/TICGN) x 1.20
+# - subscription = (abonnement HT + CTA/12) x VAT (5.5% until 2025-07-31, 20% from 2025-08-01)
+# Next changes: accise every 1st of January/February or August, abonnement and CTA every 1st of July.
 pricing:
   consumption_prices:
-    - start_date: "2026-12-01"
-      quantity_value: 0.1088
+    - start_date: "2023-07-01" # 0.0606 HT + TICGN 0.008370
+      quantity_value: 0.082764
       price_unit: "€"
       quantity_unit: "kWh"
+    - start_date: "2024-01-01" # TICGN 0.016370
+      quantity_value: 0.092364
+    - start_date: "2025-01-01" # accise 0.017160
+      quantity_value: 0.093312
+    - start_date: "2025-08-01" # accise 0.015430
+      quantity_value: 0.091236
+    - start_date: "2026-02-01" # accise 0.016390
+      quantity_value: 0.092388
+    - start_date: "2026-02-12" # new fixed price 0.0740 HT
+      quantity_value: 0.108468
   subscription_prices:
-    - start_date: "2026-12-01"
-      time_value: 30.76
+    - start_date: "2023-07-01" # 20.83 HT + CTA 34.49/yr, VAT 5.5%
+      time_value: 25.0079
       price_unit: "€"
       time_unit: "month"
+    - start_date: "2024-07-01" # 29.46 HT + CTA 43.52/yr, VAT 5.5%
+      time_value: 34.9064
+    - start_date: "2025-07-01" # 34.39 HT + CTA 46.01/yr, VAT 5.5%
+      time_value: 40.3265
+    - start_date: "2025-08-01" # VAT 20%
+      time_value: 45.869
+    - start_date: "2026-02-12" # 17.57 HT (new contract period)
+      time_value: 25.685
+    - start_date: "2026-07-01" # 21.58 HT + CTA 48.62/yr
+      time_value: 30.758
