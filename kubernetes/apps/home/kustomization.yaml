@@ -6,6 +6,7 @@ namespace: home
 components:
   - ../../components/common
 resources:
+  - ./gazpar2haws/ks.yaml
   - ./home-assistant/ks.yaml
   - ./home-assistant-mcp/ks.yaml
   - ./mosquitto/ks.yaml

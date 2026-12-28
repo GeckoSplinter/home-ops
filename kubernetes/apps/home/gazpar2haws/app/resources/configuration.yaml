@@ -1,0 +1,28 @@
+# Gazpar2HAWS: GrDF history -> Home Assistant long-term statistics (Energy dashboard)
+# Ref: https://github.com/ssenart/gazpar2haws
+logging:
+  file: /tmp/gazpar2haws.log
+  console: true
+  level: info
+  format: "%(asctime)s %(levelname)s [%(name)s] %(message)s"
+
+grdf:
+  scan_interval: 480 # minutes
+  on_error: continue
+  devices:
+    # Statistics are published as sensor.gazpar_volume (m³) and sensor.gazpar_energy (kWh)
+    - name: gazpar
+      username: "!secret grdf.username"
+      password: "!secret grdf.password"
+      pce_identifier: "!secret grdf.pce_identifier"
+      data_source: json
+      consumption_type: informative
+      timezone: Europe/Paris
+      last_days: 1095 # 3 years of history
+      reset: false
+
+homeassistant:
+  host: "!secret homeassistant.host"
+  port: "!secret homeassistant.port"
+  token: "!secret homeassistant.token"
+  secure: false
