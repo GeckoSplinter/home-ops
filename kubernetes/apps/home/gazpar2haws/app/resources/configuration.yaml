@@ -26,3 +26,17 @@ homeassistant:
   port: "!secret homeassistant.port"
   token: "!secret homeassistant.token"
   secure: false
+
+# Prices are TTC (offer "Avantage Gaz 2 ans", Conso 3, zone 1), so no VAT is applied.
+# The first price also applies before its start_date: the history before 2026 is an approximation.
+pricing:
+  consumption_prices:
+    - start_date: "2026-12-01"
+      quantity_value: 0.1088
+      price_unit: "€"
+      quantity_unit: "kWh"
+  subscription_prices:
+    - start_date: "2026-12-01"
+      time_value: 30.76
+      price_unit: "€"
+      time_unit: "month"
