@@ -1,0 +1,70 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ps5-mqtt
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      ps5-mqtt:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/funkeyflo/ps5-mqtt
+              tag: 1.9.13@sha256:e4c09930118cda2268f594703b261c8822cbaf4e0c3e0d9bdd7af1d548ca7bbd
+            env:
+              TZ: Europe/Paris
+              HOME: /config
+              MQTT_HOST: mosquitto.home.svc.cluster.local
+              MQTT_PORT: "1883"
+              # Unicast to the console instead of a LAN broadcast: the pod is not on
+              # the LAN segment, so no hostNetwork is needed. Keep a DHCP reservation.
+              DEVICE_DISCOVERY_BROADCAST_ADDRESS: 192.168.42.167
+              DEVICE_CHECK_INTERVAL: "5000"
+              DEVICE_DISCOVERY_INTERVAL: "60000"
+              INCLUDE_PS4_DEVICES: "false"
+              CREDENTIAL_STORAGE_PATH: /config/credentials.json
+              FRONTEND_PORT: &port "8645"
+            envFrom:
+              - secretRef:
+                  name: ps5-mqtt-secret
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 256Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+    persistence:
+      # Only remote-play credentials (power on/off) would live here; state checks need none.
+      config:
+        type: emptyDir
+        globalMounts:
+          - path: /config
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

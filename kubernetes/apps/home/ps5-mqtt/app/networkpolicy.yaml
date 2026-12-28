@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ps5-mqtt
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: ps5-mqtt
+  # Deny all ingress: the web UI (8645) is only for remote-play pairing, use port-forward
+  ingress:
+    - {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - { port: "53", protocol: ANY }
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: mosquitto
+      toPorts:
+        - ports:
+            - { port: "1883", protocol: TCP }
+    # PS5 (device discovery protocol on UDP 9302, remote play on 997/TCP+UDP)
+    - toCIDR:
+        - 192.168.42.167/32

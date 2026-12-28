@@ -10,5 +10,6 @@ resources:
   - ./home-assistant-mcp/ks.yaml
   - ./mosquitto/ks.yaml
   - ./mqtt-exporter/ks.yaml
+  - ./ps5-mqtt/ks.yaml
   - ./zigbee2mqtt/ks.yaml
   # - ./node-red/ks.yaml
